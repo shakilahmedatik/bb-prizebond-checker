@@ -74,7 +74,7 @@ export function createApp() {
     }
   })
 
-  // Manual refresh (optional): POST /api/refresh?force=true
+  // Manual refresh endpoints
   app.post('/api/refresh', async (req, res) => {
     const force = String(req.query.force ?? '').toLowerCase() === 'true'
     await refreshNow(req.log as unknown as pino.Logger, force)
@@ -82,6 +82,14 @@ export function createApp() {
       await saveCache(CONFIG.cachePath)
     } catch {}
     res.json({ ok: true, forced: force, latest: PrizeBondStore.latestLabel })
+  })
+
+  app.post('/api/refresh/force', async (req, res) => {
+    await refreshNow(req.log as unknown as pino.Logger, true)
+    try {
+      await saveCache(CONFIG.cachePath)
+    } catch {}
+    res.json({ ok: true, forced: true, latest: PrizeBondStore.latestLabel })
   })
 
   // Health

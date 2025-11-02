@@ -10,8 +10,8 @@ Service for mirroring the **Last 8 Prize Bond draws** published by Bangladesh Ba
 
 ## Features
 
-- Scheduled refresh (cron-driven) with change detection to avoid redundant work.
-- Manual refresh endpoint with optional `?force=true`.
+- Staggered refresh cadence: daily full scrape plus lightweight HEAD probes in between.
+- Manual refresh endpoints, including a dedicated `/api/refresh/force`.
 - Rate-limited `GET /api/check` lookups to prevent abuse.
 - JSON metadata endpoint for diagnostics.
 - Vitest test suite and multi-stage Dockerfile.
@@ -57,21 +57,21 @@ Environment variables (see `.env.example`):
 | Key            | Description                            | Default                        |
 | -------------- | -------------------------------------- | ------------------------------ |
 | `PORT`         | HTTP server port                       | `3000`                         |
-| `REFRESH_CRON` | Cron expression for background refresh | `0 */6 * * *`                  |
+| `REFRESH_CRON` | Cron expression for full refresh       | `0 3 * * *`                    |
+| `LIGHT_CHECK_CRON` | Cron expression for HEAD probes    | `0 */3 * * *`                  |
 | `CACHE_PATH`   | Location of persisted draw cache       | `./cache/prizebond-cache.json` |
 | `LOG_LEVEL`    | Pino log level (`info`, `debug`, …)    | `info`                         |
 
 ## API Overview
 
-| Endpoint                             | Method | Description                                                                   |
-| ------------------------------------ | ------ | ----------------------------------------------------------------------------- |
-| `/api/check?numbers=1234567`         | GET    | Returns winners for the provided number. Rate limited.                        |
-| `/api/check?numbers=1234567,7654321` | GET    | Returns winners for the provided comma/space separated numbers. Rate limited. |
-| `/api/check?numbers=0204751~0204760` | GET    | Returns winners for the provided range of numbers. Rate limited.              |
-| `/api/meta`                          | GET    | Summary of cached draws and latest label.                                     |
-| `/api/debug`                         | GET    | Raw scrape output (draw links + PDF URLs) for troubleshooting.                |
-| `/api/refresh?force=true`            | POST   | Triggers a refresh. Set `force=true` to bypass change detection.              |
-| `/health`                            | GET    | Simple health check.                                                          |
+| Endpoint                    | Method | Description                                                                                  |
+| --------------------------- | ------ | -------------------------------------------------------------------------------------------- |
+| `/api/check?numbers=…`      | GET    | Look up one or more numbers (comma/space separated or ranges via `start~end`). Rate limited. |
+| `/api/meta`                 | GET    | Summary of cached draws and latest label.                                                    |
+| `/api/debug`                | GET    | Raw scrape output (draw links + PDF URLs) for troubleshooting.                               |
+| `/api/refresh`              | POST   | Triggers a refresh; accepts optional `?force=true`.                                          |
+| `/api/refresh/force`        | POST   | Always performs a full refresh immediately.                                                 |
+| `/health`                   | GET    | Simple health check.                                                                         |
 
 Responses are JSON; see `src/server.ts` for exact shapes.
 
